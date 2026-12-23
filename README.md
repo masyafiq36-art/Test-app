@@ -20,8 +20,8 @@ npm run dev
 
 ## Publishing
 
-Every push to the branches listed in `.github/workflows/pages.yml` is tested, built and published to
-<https://masyafiq36-art.github.io/Test-app/>. A failing test stops the update, so the live game stays as it was.
+Pushing does not change the live game. To publish, run "Publish game" from the Actions tab: it tests, builds and
+puts the game on <https://masyafiq36-art.github.io/Test-app/>. A failing test stops it, so the live game stays as it was.
 The repository must be public, with Settings > Pages > Source set to "GitHub Actions".
 
 ## Layout

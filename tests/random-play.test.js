@@ -33,6 +33,7 @@ test('random play never breaks the rules or gets stuck', () => {
       for (; !n.done && t < 200; t += 0.1) {
         if (rng() < 0.25) n.cook(any(ITEM_IDS));
         if (rng() < 0.25) n.serve(Math.floor(rng() * 3));
+        if (rng() < 0.03) n.throwSlipper();
         if (rng() < 0.0005) n.closeEarly();
         n.update(0.1);
         for (const id of ITEM_IDS) {

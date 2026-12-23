@@ -1,10 +1,9 @@
 # Tests and builds the game, then puts it on GitHub Pages.
+# Started by hand, so work in progress never reaches players.
 name: Publish game
 
 on:
-  push:
-    branches: [main, claude/loving-einstein-gh7jd2]
-  workflow_dispatch: # adds a "Run workflow" button in the Actions tab
+  workflow_dispatch: # the "Run workflow" button in the Actions tab
 
 permissions:
   contents: read

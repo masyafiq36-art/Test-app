@@ -48,3 +48,16 @@ export const UPGRADES = {
     describe: () => 'Draws more customers',
   },
 };
+
+/** Makcik Bawang stops to gossip at the counter and nobody can get past until a slipper lands. */
+export const MAKCIK = {
+  firstAfter: 24, // seconds into the night
+  gap: [17, 27], // seconds between visits
+  lastCall: 12, // no new visit with less time than this left
+  walkIn: 1.8,
+  gate: 0.4, // how far along their walk customers are stopped
+  flight: 0.42, // slipper in the air
+  flee: 1.7,
+  clearAfter: 0.45, // seconds into her escape when the way is open again
+  hits: (day) => (day < 3 ? 1 : day < 6 ? 2 : 3),
+};

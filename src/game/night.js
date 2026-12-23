@@ -1,8 +1,9 @@
 // One night of trading. Advances with update(dt) and reports what happened as events,
 // so rendering, sound and UI can react without the rules knowing about them.
-import { ITEMS, ITEM_IDS, NIGHT, REP, TIP, HAPPY_ABOVE, stoveTime } from '../config.js';
+import { ITEMS, ITEM_IDS, MAKCIK, NIGHT, REP, TIP, HAPPY_ABOVE, stoveTime } from '../config.js';
 import { willingToPay } from './economy.js';
 
+const MIDDLE = 1; // the spot Makcik Bawang takes
 const zero = () => Object.fromEntries(ITEM_IDS.map((id) => [id, 0]));
 
 export class Night {
@@ -16,6 +17,8 @@ export class Night {
     this.slots = Array(NIGHT.slots).fill(null);
     this.nextArrival = 0.6;
     this.nextId = 1;
+    this.makcik = null; // { phase: 'arriving' | 'blocking' | 'fleeing', t, hits, flying }
+    this.nextMakcik = MAKCIK.firstAfter;
     this.sales = this.tips = this.served = this.missed = this.pricey = this.soldOut = 0;
     this.done = false;
     this.events = [];
@@ -80,6 +83,58 @@ export class Night {
     return 'done';
   }
 
+  /** True while she stands between the lane and the counter. */
+  get blocked() {
+    const m = this.makcik;
+    return Boolean(m) && !(m.phase === 'fleeing' && m.t >= MAKCIK.clearAfter);
+  }
+
+  throwSlipper() {
+    const m = this.makcik;
+    if (this.done || m?.phase !== 'blocking' || m.flying !== null) return false;
+    m.flying = 0;
+    this.emit('throw');
+    return true;
+  }
+
+  updateMakcik(dt) {
+    const m = this.makcik;
+    if (!m) {
+      this.nextMakcik -= dt;
+      if (this.nextMakcik <= 0 && this.timeLeft > MAKCIK.lastCall && !this.slots[MIDDLE]) {
+        this.makcik = { phase: 'arriving', t: 0, hits: MAKCIK.hits(this.state.day), flying: null };
+        this.emit('makcik');
+      }
+      return;
+    }
+    m.t += dt;
+    if (m.phase === 'arriving' && m.t >= MAKCIK.walkIn) {
+      m.phase = 'blocking';
+      m.t = 0;
+    } else if (m.phase === 'fleeing' && m.t >= MAKCIK.flee) {
+      this.makcik = null;
+      const [min, max] = MAKCIK.gap;
+      this.nextMakcik = min + this.rng() * (max - min);
+    } else if (m.flying !== null) {
+      m.flying += dt / MAKCIK.flight;
+      if (m.flying < 1) return;
+      m.flying = null;
+      m.hits -= 1;
+      this.emit('slap', { left: m.hits });
+      if (m.hits > 0) return;
+      m.phase = 'fleeing';
+      m.t = 0;
+      this.emit('shoo');
+    }
+  }
+
+  giveUp(c, slot) {
+    this.missed += 1;
+    this.addRep(REP.missed);
+    this.leave(c, 'angry');
+    this.emit('missed', { slot });
+  }
+
   /** Stop letting customers in; those at the counter can still be served. */
   closeEarly() {
     this.timeLeft = 0;
@@ -98,21 +153,24 @@ export class Night {
       }
     }
 
+    this.updateMakcik(dt);
+    const gate = NIGHT.walkIn * MAKCIK.gate;
     this.slots.forEach((c, slot) => {
       if (!c) return;
+      const before = c.t;
       c.t += dt;
-      if (c.phase === 'arriving' && c.t >= NIGHT.walkIn) {
+      if (c.phase === 'arriving') c.held = this.blocked && before <= gate && c.t >= gate;
+      if (c.held && c.phase === 'arriving') {
+        c.t = gate;
+        c.patience -= dt / 2; // stuck behind her, but half amused
+        if (c.patience <= 0) this.giveUp(c, slot);
+      } else if (c.phase === 'arriving' && c.t >= NIGHT.walkIn) {
         c.phase = 'waiting';
         c.t = 0;
         this.emit('order', { slot });
       } else if (c.phase === 'waiting') {
         c.patience -= dt;
-        if (c.patience <= 0) {
-          this.missed += 1;
-          this.addRep(REP.missed);
-          this.leave(c, 'angry');
-          this.emit('missed', { slot });
-        }
+        if (c.patience <= 0) this.giveUp(c, slot);
       } else if (c.phase === 'leaving' && c.t >= NIGHT.leave) {
         this.slots[slot] = null;
       }
@@ -131,7 +189,9 @@ export class Night {
   }
 
   arrive() {
-    const free = this.slots.map((c, i) => (c ? -1 : i)).filter((i) => i >= 0);
+    // Keep the middle clear when she is due, so she always has room to stop.
+    const saved = !this.makcik && this.nextMakcik <= 0 && this.timeLeft > MAKCIK.lastCall;
+    const free = this.slots.map((c, i) => (c || (saved && i === MIDDLE) ? -1 : i)).filter((i) => i >= 0);
     if (!free.length) return;
 
     // Stock promised to customers already waiting is not available to a new one.
@@ -169,7 +229,7 @@ export class Night {
     this.slots[slot] = {
       id: this.nextId++,
       order: items.map((item) => ({ item, price: this.state.prices[item], given: false })),
-      phase: 'arriving', t: 0, patience, maxPatience: patience, mood: null,
+      phase: 'arriving', t: 0, patience, maxPatience: patience, mood: null, held: false,
     };
     this.emit('arrive', { slot });
   }

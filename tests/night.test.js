@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newState, closeNight, buyStock } from '../src/game/economy.js';
 import { Night } from '../src/game/night.js';
-import { ITEMS, ITEM_IDS } from '../src/config.js';
+import { ITEMS, ITEM_IDS, MAKCIK } from '../src/config.js';
 
 function seeded(seed) {
   return () => {
@@ -133,6 +133,7 @@ function playDays(seed, days) {
     run(n, 200, () => {
       if ((think -= 0.1) > 0) return;
       think = 0.6;
+      if (n.throwSlipper()) return;
       for (let i = 0; i < 3; i++) if (n.serve(i) !== 'none') return;
       const want = n.slots.flatMap((c) => (c && c.phase !== 'leaving' ? c.order.filter((l) => !l.given).map((l) => l.item) : []));
       const need = ITEM_IDS.find((id) => want.filter((w) => w === id).length > n.ready[id] + n.cookingCount(id));
@@ -152,4 +153,53 @@ test('balance: a steady player stays in business for a week', () => {
     assert.equal(profits.length, 7);
     assert.ok(profits[0] > 0, 'first night is profitable');
   }
+});
+
+const visit = (day = 1) => {
+  const s = newState();
+  s.day = day;
+  const n = new Night(s, seeded(4));
+  waitFor(n, () => n.makcik?.phase === 'blocking');
+  return n;
+};
+
+test('nobody reaches the counter while Makcik Bawang is there', () => {
+  const n = visit();
+  const there = n.slots.map((c) => (c?.phase === 'waiting' ? c.id : null));
+  run(n, 9, () => n.slots.forEach((c, i) => {
+    if (c?.phase === 'waiting') assert.equal(c.id, there[i], 'no new customer gets through');
+  }));
+  assert.ok(n.slots.some((c) => c?.held), 'customers are stuck behind her');
+  assert.equal(n.makcik.phase, 'blocking', 'she does not leave by herself');
+});
+
+test('a slipper sends her away and the stuck customers come through', () => {
+  const n = visit();
+  waitFor(n, () => n.slots.some((c) => c?.held));
+  const { id } = n.slots.find((c) => c?.held);
+  assert.equal(n.throwSlipper(), true);
+  assert.equal(n.throwSlipper(), false, 'one slipper at a time');
+  run(n, MAKCIK.flight + 0.1);
+  assert.equal(n.makcik.phase, 'fleeing');
+  waitFor(n, () => n.slots.some((c) => c?.id === id && c.phase === 'waiting'));
+  waitFor(n, () => !n.makcik);
+  assert.equal(n.throwSlipper(), false, 'nobody to throw at');
+});
+
+test('later in the game she takes more slippers', () => {
+  const n = visit(6);
+  for (let i = 0; i < 3; i++) {
+    assert.equal(n.makcik.phase, 'blocking');
+    assert.ok(n.throwSlipper());
+    run(n, 0.6);
+  }
+  assert.equal(n.makcik.phase, 'fleeing');
+});
+
+test('customers stuck behind her eventually give up, and the night still ends', () => {
+  const n = visit();
+  const missed = n.missed;
+  run(n, 200);
+  assert.ok(n.done);
+  assert.ok(n.missed > missed);
 });
