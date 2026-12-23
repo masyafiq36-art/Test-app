@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pasar Malam</title>
+<meta name="claude:search" content="A 3D Malaysian night market stall game. Buy stock, set prices, then cook satay, apam balik and sirap and serve customers before they lose patience. Neon-lit lane with string lights, price-card buttons, made for playing on a phone.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141038">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="view" aria-label="Your night market stall"></canvas>
+    <div id="orders"></div>
+    <div id="floats" aria-live="polite"></div>
+    <header id="hud" hidden>
+      <div class="chip" id="hud-cash">RM0.00</div>
+      <div class="chip" id="hud-clock"><span id="hud-time">1:15</span><i id="hud-fill"></i></div>
+      <button class="chip" id="btn-pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    </header>
+    <p id="hint" hidden></p>
+    <output id="fps" hidden></output>
+  </div>
+  <nav id="bar" aria-label="Cook"></nav>
+  <main id="screen"></main>
+</div>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
