@@ -18,6 +18,12 @@ npm run dev
 | `npm run build` | Production build in `dist/` |
 | `npm run build:single` | Whole game in one file, `dist-single/index.html` |
 
+## Publishing
+
+Every push to the branches listed in `.github/workflows/pages.yml` is tested, built and published to
+<https://masyafiq36-art.github.io/Test-app/>. A failing test stops the update, so the live game stays as it was.
+The repository must be public, with Settings > Pages > Source set to "GitHub Actions".
+
 ## Layout
 
 ```
