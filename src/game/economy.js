@@ -49,9 +49,18 @@ export function upgradeCost(state, id) {
   return UPGRADES[id].levels[state.upgrades[id]] ?? null;
 }
 
+const cheapestStock = Math.min(...ITEM_IDS.map((id) => ITEMS[id].cost));
+
+/** With nothing to sell, keep back enough to buy something, or the game could not continue. */
+export function canUpgrade(state, id) {
+  const cost = upgradeCost(state, id);
+  const keep = totalStock(state) ? 0 : cheapestStock;
+  return cost !== null && state.cash >= cost + keep;
+}
+
 export function buyUpgrade(state, id) {
   const cost = upgradeCost(state, id);
-  if (cost === null || state.cash < cost) return false;
+  if (!canUpgrade(state, id)) return false;
   state.cash -= cost;
   state.upgrades[id] += 1;
   return true;
@@ -68,8 +77,7 @@ export function closeNight(state, night) {
   const isBest = profit > state.bestNight;
   if (isBest) state.bestNight = profit;
 
-  const cheapest = Math.min(...ITEM_IDS.map((id) => ITEMS[id].cost));
-  const bankrupt = state.cash < 0 || (totalStock(state) === 0 && state.cash < cheapest);
+  const bankrupt = state.cash < 0 || (totalStock(state) === 0 && state.cash < cheapestStock);
   const summary = {
     day: state.day, sales: night.sales, tips: night.tips, stockCost, rent, profit, isBest, bankrupt,
     served: night.served, missed: night.missed, pricey: night.pricey, soldOut: night.soldOut,

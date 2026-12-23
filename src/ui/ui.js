@@ -1,6 +1,6 @@
 // All HTML interface. Reads game state, reports taps through the `on` callbacks.
 import { ITEMS, ITEM_IDS, NIGHT, UPGRADES, rentFor } from '../config.js';
-import { acceptance, totalStock, upgradeCost } from '../game/economy.js';
+import { acceptance, canUpgrade, totalStock, upgradeCost } from '../game/economy.js';
 import { icons } from './icons.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,6 +35,9 @@ export class UI {
       };
       stop();
       timer = setTimeout(again, 380);
+      // Each change redraws the buttons, and iPhones report the release only to the
+      // button first touched, even once it is gone. So listen there too.
+      for (const type of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) b.addEventListener(type, stop);
     });
     for (const type of ['pointerup', 'pointercancel', 'blur']) addEventListener(type, stop);
   }
@@ -212,7 +215,7 @@ export class UI {
       const cost = upgradeCost(state, id);
       const up = UPGRADES[id];
       const lv = state.upgrades[id];
-      return `<button class="up" data-do="upgrade" data-id="${id}" ${cost === null || state.cash < cost ? 'disabled' : ''}>
+      return `<button class="up" data-do="upgrade" data-id="${id}" ${canUpgrade(state, id) ? '' : 'disabled'}>
         <b>${up.name}</b><small>${cost === null ? 'Fully upgraded' : up.describe(lv + 1)}</small><em>${cost === null ? 'Max' : rm(cost)}</em></button>`;
     };
     const rent = rentFor(state.day);

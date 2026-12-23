@@ -56,3 +56,13 @@ test('paying the rent moves to the next day', () => {
   assert.equal(s.cash, 1800);
   assert.equal(s.day, 2);
 });
+
+test('an upgrade cannot leave you with no stock and no money to buy any', () => {
+  const s = newState();
+  s.stock = { satay: 0, apam: 0, sirap: 0 };
+  s.cash = 5000;
+  assert.equal(buyUpgrade(s, 'lights'), false);
+  assert.equal(s.cash, 5000);
+  s.cash = 5050;
+  assert.equal(buyUpgrade(s, 'lights'), true);
+});
