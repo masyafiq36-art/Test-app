@@ -16,7 +16,7 @@ let paused = false;
 let world = null;
 
 const NOTES = { pricey: 'Too pricey!', soldOut: 'Sold out!' };
-const REFUSALS = { busy: 'All burners busy', full: 'Tray is full', empty: 'None left' };
+const REFUSALS = { full: 'All 3 spaces full', empty: 'None left' };
 
 function goPrep() {
   night = null;
@@ -83,7 +83,7 @@ const ui = new UI({
     if (result === 'ok') return;
     ui.refuse(item);
     sound.play('no');
-    if (REFUSALS[result]) ui.note(REFUSALS[result]);
+    if (REFUSALS[result]) ui.note(`${ITEMS[item].name}: ${REFUSALS[result]}`);
   },
   serve: (slot) => {
     if (!night || paused) return;

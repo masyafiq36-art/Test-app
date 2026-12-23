@@ -9,6 +9,7 @@ const TOP = 1.02;
 const TRAY_X = { satay: -0.84, apam: 0, sirap: 0.84 };
 const COOK_X = { satay: -0.64, apam: 0, sirap: 0.6 };
 const COOK_Z = 2.15;
+const PANS = [[-0.15, 0], [0.15, 0], [0, 0.26]]; // x, z of each pan
 const TRAY_Z = 1.5;
 
 function sataySticks(cooked) {
@@ -49,8 +50,8 @@ export class Counter {
     p.push(box(0.52, 0.02, 0.38, '#ff6a1f', COOK_X.satay, TOP + 0.132, COOK_Z));
     for (let i = 0; i < 7; i++) p.push(box(0.014, 0.014, 0.42, '#1d1d26', COOK_X.satay - 0.24 + i * 0.08, TOP + 0.155, COOK_Z));
     // Apam pans on a stove.
-    p.push(box(0.6, 0.07, 0.4, '#59606f', COOK_X.apam, TOP + 0.035, COOK_Z));
-    for (const x of [-0.15, 0.15]) p.push(tube(0.145, 0.13, 0.05, '#23232c', x, TOP + 0.095, COOK_Z));
+    p.push(box(0.6, 0.07, 0.62, '#59606f', COOK_X.apam, TOP + 0.035, COOK_Z + 0.11));
+    for (const [x, z] of PANS) p.push(tube(0.14, 0.125, 0.05, '#23232c', x, TOP + 0.095, COOK_Z + z));
     // Drinks jug.
     p.push(tube(0.14, 0.14, 0.3, '#ff3d6e', COOK_X.sirap + 0.14, TOP + 0.15, COOK_Z));
     p.push(tube(0.15, 0.15, 0.04, '#fff3dc', COOK_X.sirap + 0.14, TOP + 0.31, COOK_Z));
@@ -66,9 +67,10 @@ export class Counter {
       this.ready[id] = Array.from({ length: NIGHT.trayMax }, (_, i) =>
         this.piece(scene, done, TRAY_X[id] + (i - 1) * 0.23, TOP + 0.045, TRAY_Z));
       this.cooking[id] = Array.from({ length: NIGHT.trayMax }, (_, i) => {
-        const x = COOK_X[id] + { satay: (i - 1) * 0.18, apam: [-0.15, 0.15, 0][i], sirap: [-0.1, -0.24, -0.38][i] }[id];
-        const y = TOP + { satay: 0.155, apam: 0.115 + (i === 2 ? 0.03 : 0), sirap: 0 }[id];
-        const pair = { raw: this.piece(scene, raw, x, y, COOK_Z), done: this.piece(scene, done, x, y, COOK_Z) };
+        const x = COOK_X[id] + { satay: (i - 1) * 0.18, apam: PANS[i][0], sirap: [-0.1, -0.24, -0.38][i] }[id];
+        const y = TOP + { satay: 0.155, apam: 0.115, sirap: 0 }[id];
+        const z = COOK_Z + (id === 'apam' ? PANS[i][1] : 0);
+        const pair = { raw: this.piece(scene, raw, x, y, z), done: this.piece(scene, done, x, y, z) };
         pair.raw.scale.setScalar(0.72);
         pair.done.scale.setScalar(0.72);
         return pair;
@@ -119,7 +121,8 @@ export class Counter {
       });
       const jobs = night?.jobs.filter((j) => j.item === id) ?? [];
       this.cooking[id].forEach(({ raw, done }, i) => {
-        const u = jobs[i] ? jobs[i].t / jobs[i].dur : -1;
+        const job = jobs.find((j) => j.spot === i);
+        const u = job ? job.t / job.dur : -1;
         raw.visible = u >= 0 && u < 0.6;
         done.visible = u >= 0.6;
         const jiggle = u >= 0 && id !== 'sirap' ? Math.sin(u * 60) * 0.004 : 0;

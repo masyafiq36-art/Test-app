@@ -1,6 +1,6 @@
 // One night of trading. Advances with update(dt) and reports what happened as events,
 // so rendering, sound and UI can react without the rules knowing about them.
-import { ITEMS, ITEM_IDS, NIGHT, REP, TIP, HAPPY_ABOVE } from '../config.js';
+import { ITEMS, ITEM_IDS, NIGHT, REP, TIP, HAPPY_ABOVE, stoveTime } from '../config.js';
 import { willingToPay } from './economy.js';
 
 const zero = () => Object.fromEntries(ITEM_IDS.map((id) => [id, 0]));
@@ -10,8 +10,7 @@ export class Night {
     this.state = state;
     this.rng = rng;
     this.timeLeft = NIGHT.seconds;
-    this.burners = 2 + state.upgrades.burner;
-    this.jobs = []; // { item, t, dur }
+    this.jobs = []; // { item, spot, t, dur }
     this.ready = zero();
     this.used = zero();
     this.slots = Array(NIGHT.slots).fill(null);
@@ -36,15 +35,17 @@ export class Night {
     return this.state.stock[item] + this.ready[item] + this.cookingCount(item);
   }
 
-  /** Returns 'ok', or why it could not start: 'closed' | 'empty' | 'busy' | 'full'. */
+  /** Returns 'ok', or why it could not start: 'closed' | 'empty' | 'full'. */
   cook(item) {
     if (this.done) return 'closed';
     if (this.state.stock[item] < 1) return 'empty';
     if (this.ready[item] + this.cookingCount(item) >= NIGHT.trayMax) return 'full';
-    if (this.jobs.length >= this.burners) return 'busy';
     this.state.stock[item] -= 1;
     this.used[item] += 1;
-    this.jobs.push({ item, t: 0, dur: ITEMS[item].cook });
+    const { cook, heat } = ITEMS[item];
+    const taken = this.jobs.filter((j) => j.item === item).map((j) => j.spot);
+    const spot = [...Array(NIGHT.trayMax).keys()].find((i) => !taken.includes(i));
+    this.jobs.push({ item, spot, t: 0, dur: cook * (heat ? stoveTime(this.state.upgrades.burner) : 1) });
     this.emit('cook', { item });
     return 'ok';
   }

@@ -1,8 +1,8 @@
 // Every tuning value lives here. Money is in sen (RM1 = 100) to avoid rounding errors.
 
 export const ITEMS = {
-  satay: { name: 'Satay', cost: 200, price: 500, cook: 5.0, weight: 1.0 },
-  apam: { name: 'Apam balik', cost: 100, price: 300, cook: 3.4, weight: 1.0 },
+  satay: { name: 'Satay', cost: 200, price: 500, cook: 5.0, heat: true, weight: 1.0 },
+  apam: { name: 'Apam balik', cost: 100, price: 300, cook: 3.4, heat: true, weight: 1.0 },
   sirap: { name: 'Sirap', cost: 50, price: 200, cook: 1.6, weight: 0.9 },
 };
 export const ITEM_IDS = Object.keys(ITEMS);
@@ -12,7 +12,7 @@ export const START = { cash: 3000, stock: 6, rep: 40 };
 export const NIGHT = {
   seconds: 75,
   slots: 3, // customers that fit at the counter
-  trayMax: 3, // finished portions kept per item
+  trayMax: 3, // spaces per dish, shared by food cooking and food ready
   walkIn: 1.6, // seconds from the lane to the counter
   leave: 1.3,
   patience: 17,
@@ -33,11 +33,14 @@ export const MAX_STOCK = 40;
 
 export const rentFor = (day) => Math.min(1200 + (day - 1) * 300, 4500);
 
+/** Cooking time multiplier for heated dishes at each stove level. */
+export const stoveTime = (level) => 1 - level * 0.2;
+
 export const UPGRADES = {
   burner: {
-    name: 'Extra burner',
+    name: 'Hotter stove',
     levels: [6000, 14000],
-    describe: (lv) => `Cook ${2 + lv} things at once`,
+    describe: (lv) => `Food cooks ${lv * 20}% faster`,
   },
   lights: {
     name: 'Brighter lights',

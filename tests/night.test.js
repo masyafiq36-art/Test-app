@@ -19,18 +19,46 @@ const run = (night, seconds, each) => {
 const until = (night, cond) => run(night, 60, (n) => { if (cond(n)) throw 'found'; });
 const waitFor = (night, cond) => { try { until(night, cond); } catch (e) { if (e !== 'found') throw e; } assert.ok(cond(night)); };
 
-test('cooking uses stock, respects burners, and finishes on time', () => {
+test('cooking uses stock and finishes on time', () => {
   const s = newState();
   const n = new Night(s, seeded(1));
   assert.equal(n.cook('satay'), 'ok');
   assert.equal(n.cook('sirap'), 'ok');
-  assert.equal(n.cook('apam'), 'busy');
   assert.equal(s.stock.satay, 5);
   run(n, 1.8);
   assert.equal(n.ready.sirap, 1);
   assert.equal(n.ready.satay, 0);
   run(n, 4);
   assert.equal(n.ready.satay, 1);
+});
+
+test('every station has its own three spaces, so drinks never block the stove', () => {
+  const n = new Night(newState(), seeded(1));
+  for (const id of ITEM_IDS) {
+    for (let i = 0; i < 3; i++) assert.equal(n.cook(id), 'ok', `${id} ${i + 1}`);
+    assert.equal(n.cook(id), 'full');
+  }
+});
+
+test('food keeps its own space on the station until it is done', () => {
+  const n = new Night(newState(), seeded(1));
+  n.cook('satay');
+  run(n, 2);
+  n.cook('satay');
+  run(n, 3.5); // first one done, second still cooking
+  assert.deepEqual(n.jobs.map((j) => j.spot), [1]);
+  n.cook('satay');
+  assert.deepEqual(n.jobs.map((j) => j.spot), [1, 0]);
+});
+
+test('a hotter stove cooks food faster but does not change drinks', () => {
+  const s = newState();
+  s.upgrades.burner = 1;
+  const n = new Night(s, seeded(1));
+  n.cook('satay');
+  n.cook('sirap');
+  assert.equal(n.jobs[0].dur, 4);
+  assert.equal(n.jobs[1].dur, ITEMS.sirap.cook);
 });
 
 test('cooking is refused when stock is empty or the tray is full', () => {
